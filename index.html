@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Propuestas">
+<meta name="theme-color" content="#1f5f8b">
+<title>Propuestas de cifras</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+
+/* Layout: una columna; arriba la selección de números y objetivo, debajo las propuestas ordenadas por preferencia */
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --fg:#1b2430; --muted:#5d6b7a; --line:#d5dce3;
+  --num:#1f5f8b; --num-fg:#ffffff; --big:#e0900a; --big-fg:#1b1405; --res:#1e7f55;
+  --slot-fill:#e2eef7; --hover:#ffefb8; --danger:#c0392b;
+  --font-display:'Space Grotesk',system-ui,sans-serif; --font-body:Inter,system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11161c; --surface:#1a2129; --fg:#e8edf2; --muted:#9aa7b4; --line:#2e3a46;
+    --num:#2f79ad; --num-fg:#ffffff; --big:#e8a317; --big-fg:#1a1200; --res:#23865a;
+    --slot-fill:#1d2c3a; --hover:#4a3d12; --danger:#ff8070; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11161c; --surface:#1a2129; --fg:#e8edf2; --muted:#9aa7b4; --line:#2e3a46;
+  --num:#2f79ad; --num-fg:#ffffff; --big:#e8a317; --big-fg:#1a1200; --res:#23865a;
+  --slot-fill:#1d2c3a; --hover:#4a3d12; --danger:#ff8070; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font-family:var(--font-body); font-size:16px; line-height:1.4;
+  margin:0; padding-block:12px 32px;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%;
+}
+.app{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--font-display);margin:0;text-wrap:balance;font-size:32px;letter-spacing:.01em}
+.sub{margin:2px 0 0;color:var(--muted);font-size:14px}
+.label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+button,input{font-family:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--big);outline-offset:2px}
+.btn{min-height:46px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:15px;cursor:pointer;touch-action:manipulation}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:var(--num);color:var(--num-fg);border-color:transparent;font-size:17px;min-height:54px;width:100%}
+.row-flex{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grow{flex:1}
+
+.pick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pick button{height:50px;border:0;border-radius:10px;background:var(--slot-fill);font-family:var(--font-display);font-size:21px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.pick button.big{background:var(--big);color:var(--big-fg)}
+.pick button:disabled{opacity:.35}
+.chosen{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+.cslot{height:50px;border-radius:10px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:21px;font-weight:700;color:var(--muted);background:transparent}
+button.cslot{cursor:pointer;touch-action:manipulation}
+.cslot.on{border:0;background:var(--num);color:var(--num-fg)}
+.num-input{width:100%;height:54px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font-family:var(--font-display);font-size:30px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.state{margin:0;font-size:14px;color:var(--muted);min-height:20px}
+.state.bad{color:var(--danger)}
+
+.summary{font-weight:600;margin:0}
+.note{font-size:13px;color:var(--muted);margin:0}
+.list{display:flex;flex-direction:column;gap:10px}
+.sol{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.sol-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sol-n{font-family:var(--font-display);font-weight:700;font-size:15px;min-width:22px}
+.tag{font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px}
+.tag.ok{background:var(--res);color:#fff}
+.tag.near{background:var(--hover);color:var(--fg)}
+.ops{font-size:13px;color:var(--muted);margin-left:auto}
+.expr{font-family:var(--font-display);font-size:20px;font-weight:700;margin:8px 0 6px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.steps{margin:0;padding-left:22px;font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="app">
+  <div>
+    <h1>Propuestas de cifras</h1>
+    <p class="sub">Elige 6 números y el objetivo. El programa calcula soluciones distintas.</p>
+  </div>
+
+  <div class="panel">
+    <p class="label">1 · Elige 6 números (se pueden repetir)</p>
+    <div class="pick" id="pick"></div>
+    <div class="chosen" id="chosen"></div>
+    <div class="row-flex" style="margin-top:12px">
+      <span class="grow"></span>
+      <button class="btn" id="rndNums">Al azar</button>
+      <button class="btn" id="clrAll">Limpiar</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <p class="label">2 · Número objetivo (3 cifras)</p>
+    <div class="row-flex">
+      <input id="targetIn" class="num-input grow" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" aria-label="Número objetivo">
+      <button class="btn" id="rndTarget">Al azar</button>
+    </div>
+  </div>
+
+  <div class="row-flex">
+    <button class="btn" id="rndAll">Todo al azar</button>
+    <p class="state grow" id="state" aria-live="polite"></p>
+  </div>
+  <button class="btn primary" id="calc" disabled>Calcular propuestas</button>
+
+  <section id="results" class="app" hidden>
+    <p class="summary" id="summary"></p>
+    <p class="note">Primero las exactas y después las más próximas. En cada grupo van antes las que usan menos operaciones.</p>
+    <div class="list" id="list"></div>
+    <button class="btn" id="more" hidden>Ver más propuestas</button>
+  </section>
+</div>
+
+<script>
+var SMALL=[1,2,3,4,5,6,7,8,9,10], LARGE=[25,50,75,100];
+var SHOW_FIRST=5;
+var $=function(id){return document.getElementById(id)};
+function rnd(a){return a[Math.floor(Math.random()*a.length)]}
+
+/* SOLVER-START */
+/* Busca expresiones distintas (a salvo de reordenar o reagrupar sumas/restas y productos/divisiones).
+   Combina subconjuntos de los números: cubre todas las formas de usar cada número como máximo una vez,
+   con resultados siempre enteros y positivos. Devuelve primero las más próximas al objetivo y, a igual
+   diferencia, las de menos operaciones y de cifras intermedias más pequeñas. */
+function buscar(nums,target,opts){
+  opts=opts||{};
+  var K=opts.K||3, CAP=opts.CAP||15, SLACK=opts.SLACK||10, TOTAL=opts.TOTAL||15;
+  var SYM={'+':'+','-':'−','*':'×','/':'/'};
+  var ids={},nid=0,buckets={},bd=Infinity;
+  function intern(k){var v=ids[k];if(v===undefined){v=ids[k]=nid++}return v}
+  function cmp(a,b){return a-b}
+  function better(a,b){return a.ops<b.ops||(a.ops===b.ops&&a.mx<b.mx)}
+  function consider(n){
+    var d=Math.abs(n.v-target);
+    if(d>bd+SLACK)return;
+    if(d<bd)bd=d;
+    var b=buckets[d]||(buckets[d]=[]),i;
+    for(i=0;i<b.length;i++)if(b[i].id===n.id)return;
+    if(b.length<CAP){b.push(n);return}
+    var w=0;
+    for(i=1;i<b.length;i++)if(better(b[w],b[i]))w=i;
+    if(better(n,b[w]))b[w]=n;
+  }
+  function leaf(v){return {v:v,op:'',l:null,r:null,t:'L',p:null,q:null,ops:0,mx:v,id:intern('n'+v)}}
+  /* A.v >= B.v. Suma/resta y producto/división se reducen a una forma canónica. */
+  function mk(op,A,B,v){
+    var n={v:v,op:op,l:A,r:B,ops:A.ops+B.ops+1,mx:Math.max(A.mx,B.mx,v)},p,q,t,ap,aq,bp,bq;
+    if(op==='+'||op==='-'){
+      t='S';
+      ap=A.t==='S'?A.p:[A.id]; aq=A.t==='S'?A.q:[];
+      bp=B.t==='S'?B.p:[B.id]; bq=B.t==='S'?B.q:[];
+      if(op==='+'){p=ap.concat(bp);q=aq.concat(bq)}else{p=ap.concat(bq);q=aq.concat(bp)}
+    }else{
+      t='P';
+      ap=A.t==='P'?A.p:[A.id]; aq=A.t==='P'?A.q:[];
+      bp=B.t==='P'?B.p:[B.id]; bq=B.t==='P'?B.q:[];
+      if(op==='*'){p=ap.concat(bp);q=aq.concat(bq)}else{p=ap.concat(bq);q=aq.concat(bp)}
+    }
+    p.sort(cmp);q.sort(cmp);
+    n.t=t;n.p=p;n.q=q;n.id=intern(t+p.join('.')+'|'+q.join('.'));
+    return n;
+  }
+  function add(map,v,node){
+    var l=map.get(v);
+    if(!l){map.set(v,[node]);return}
+    if(l.length>=K)return;
+    for(var i=0;i<l.length;i++)if(l[i].id===node.id)return;
+    l.push(node);
+  }
+  function combine(T1,T2,map,store){
+    T1.forEach(function(l1,x){
+      T2.forEach(function(l2,y){
+        var hi,lo,LH,LL;
+        if(x>=y){hi=x;lo=y;LH=l1;LL=l2}else{hi=y;lo=x;LH=l2;LL=l1}
+        function go(op,r){
+          for(var i=0;i<LH.length;i++)for(var j=0;j<LL.length;j++){
+            var nd=mk(op,LH[i],LL[j],r);
+            consider(nd);
+            if(store)add(map,r,nd);
+          }
+        }
+        go('+',hi+lo);
+        if(lo!==1)go('*',hi*lo);
+        if(hi!==lo)go('-',hi-lo);
+        if(lo!==1&&hi%lo===0)go('/',hi/lo);
+      });
+    });
+  }
+  var n=nums.length,full=(1<<n)-1,table=new Array(full+1),m,s1,s2,map;
+  for(m=1;m<=full;m++){
+    map=new Map();
+    if((m&(m-1))===0){
+      var lf=leaf(nums[31-Math.clz32(m)]);
+      consider(lf);
+      map.set(lf.v,[lf]);
+    }else{
+      for(s1=(m-1)&m;s1>0;s1=(s1-1)&m){
+        s2=m^s1;
+        if(s1<s2)continue;
+        combine(table[s1],table[s2],map,m!==full);
+      }
+    }
+    table[m]=m===full?null:map;
+  }
+  function fmt(nd){
+    if(!nd.l)return {s:String(nd.v),p:3};
+    var a=fmt(nd.l),b=fmt(nd.r),pp=(nd.op==='+'||nd.op==='-')?1:2;
+    var as=a.p<pp?'('+a.s+')':a.s;
+    var bs=(b.p<pp||(b.p===pp&&(nd.op==='-'||nd.op==='/')))?'('+b.s+')':b.s;
+    return {s:as+' '+SYM[nd.op]+' '+bs,p:pp};
+  }
+  function steps(nd,out){
+    if(!nd.l)return out;
+    steps(nd.l,out);steps(nd.r,out);
+    out.push(nd.l.v+' '+SYM[nd.op]+' '+nd.r.v+' = '+nd.v);
+    return out;
+  }
+  var diffs=Object.keys(buckets).map(Number).sort(cmp),out=[],i,d,b;
+  for(i=0;i<diffs.length&&out.length<TOTAL;i++){
+    d=diffs[i];
+    if(d>bd+SLACK)break;
+    b=buckets[d].slice().sort(function(x,y){return x.ops-y.ops||x.mx-y.mx});
+    for(var j=0;j<b.length&&out.length<TOTAL;j++){
+      out.push({diff:d,value:b[j].v,ops:b[j].ops,expr:fmt(b[j]).s,steps:steps(b[j],[])});
+    }
+  }
+  return out;
+}
+/* SOLVER-END */
+
+/* ---------- selección ---------- */
+var chosen=[];
+
+function buildPick(){
+  var h='';
+  SMALL.concat(LARGE).forEach(function(n){
+    h+='<button type="button" data-n="'+n+'"'+(LARGE.indexOf(n)>=0?' class="big"':'')+'>'+n+'</button>';
+  });
+  $('pick').innerHTML=h;
+}
+function targetValue(){
+  var v=$('targetIn').value;
+  return /^\d{3}$/.test(v)?parseInt(v,10):null;
+}
+function updateUI(){
+  var h='';
+  for(var i=0;i<6;i++){
+    h+= i<chosen.length
+      ? '<button type="button" class="cslot on" data-i="'+i+'" aria-label="Quitar '+chosen[i]+'">'+chosen[i]+'</button>'
+      : '<div class="cslot">·</div>';
+  }
+  $('chosen').innerHTML=h;
+  var full=chosen.length>=6;
+  Array.prototype.forEach.call($('pick').children,function(b){b.disabled=full});
+  var t=targetValue(),len=$('targetIn').value.length,st=$('state'),msg='',bad=false;
+  if(chosen.length<6){var f=6-chosen.length;msg='Elige '+f+(f===1?' número más.':' números más.')}
+  else if(len<3)msg='Escribe el objetivo (3 cifras).';
+  else if(t===null||t<100){msg='El objetivo debe estar entre 100 y 999.';bad=true}
+  else msg='Todo listo.';
+  st.textContent=msg; st.className='state grow'+(bad?' bad':'');
+  $('calc').disabled=!(chosen.length===6&&t!==null&&t>=100);
+}
+function clearResults(){$('results').hidden=true;$('list').innerHTML=''}
+function changed(){clearResults();updateUI()}
+
+function setRandomNumbers(){
+  var k=Math.floor(Math.random()*5),out=[],i;
+  for(i=0;i<k;i++)out.push(rnd(LARGE));
+  for(i=0;i<6-k;i++)out.push(rnd(SMALL));
+  for(i=out.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=out[i];out[i]=out[j];out[j]=t}
+  chosen=out;
+}
+function setRandomTarget(){$('targetIn').value=String(100+Math.floor(Math.random()*900))}
+
+$('pick').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-n]'); if(!b||chosen.length>=6)return;
+  chosen.push(parseInt(b.dataset.n,10)); changed();
+});
+$('chosen').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-i]'); if(!b)return;
+  chosen.splice(parseInt(b.dataset.i,10),1); changed();
+});
+$('targetIn').addEventListener('input',function(){
+  this.value=this.value.replace(/\D/g,'').slice(0,3); changed();
+});
+$('rndNums').onclick=function(){setRandomNumbers();changed()};
+$('rndTarget').onclick=function(){setRandomTarget();changed()};
+$('rndAll').onclick=function(){setRandomNumbers();setRandomTarget();changed()};
+$('clrAll').onclick=function(){chosen=[];$('targetIn').value='';changed()};
+
+/* ---------- resultados ---------- */
+var R=null;
+function cardHTML(s,i,target){
+  var tag=s.diff===0?'<span class="tag ok">Exacta</span>'
+    :'<span class="tag near">Resultado '+s.value+' · diferencia '+s.diff+'</span>';
+  var ops=s.ops===0?'ya está entre los números':s.ops+(s.ops===1?' operación':' operaciones');
+  var h='<article class="sol"><div class="sol-top"><span class="sol-n">'+(i+1)+'</span>'+tag+'<span class="ops">'+ops+'</span></div>';
+  h+='<p class="expr">'+(s.ops===0?s.value:s.expr+' = '+s.value)+'</p>';
+  if(s.steps.length){
+    h+='<ol class="steps">'+s.steps.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol>';
+  }
+  return h+'</article>';
+}
+function renderResults(all){
+  var n=all?R.list.length:Math.min(SHOW_FIRST,R.list.length);
+  $('list').innerHTML=R.list.slice(0,n).map(function(s,i){return cardHTML(s,i,R.target)}).join('');
+  $('more').hidden=n>=R.list.length;
+  $('more').textContent='Ver más propuestas ('+(R.list.length-n)+')';
+}
+$('more').onclick=function(){renderResults(true)};
+
+$('calc').onclick=function(){
+  var t=targetValue(); if(chosen.length!==6||t===null||t<100)return;
+  var btn=$('calc'),nums=chosen.slice();
+  btn.disabled=true; btn.textContent='Calculando…';
+  clearResults();
+  setTimeout(function(){
+    var list=buscar(nums,t),exact=list.filter(function(s){return s.diff===0}).length;
+    R={nums:nums,target:t,list:list};
+    var sm;
+    if(!list.length)sm='No se ha encontrado ninguna propuesta.';
+    else if(exact>0)sm='Objetivo '+t+': hay solución exacta. Se muestran '+Math.min(SHOW_FIRST,list.length)+' de '+list.length+' propuestas.';
+    else sm='Objetivo '+t+': no hay solución exacta. La más próxima queda a '+list[0].diff+'.';
+    $('summary').textContent=sm;
+    $('results').hidden=false;
+    renderResults(false);
+    btn.textContent='Calcular propuestas';
+    updateUI();
+    $('results').scrollIntoView({behavior:'smooth',block:'start'});
+  },30);
+};
+
+buildPick();
+updateUI();
+</script>
+</body>
+</html>
